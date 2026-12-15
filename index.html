@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reverse Eyedropper</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --pw: 260px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  body {
+    font: 12px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    color: #888; -webkit-user-select: none; user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── palette ─────────────────────────────────────────── */
+  #picker {
+    position: fixed; left: 50%; top: 50%; width: var(--pw); z-index: 2;
+    transform: translate(-50%, -50%);
+  }
+  #sv {
+    position: relative; height: 190px; border-radius: 8px; cursor: crosshair; touch-action: none;
+    background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), red;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+  }
+  #hue {
+    position: relative; height: 12px; margin-top: 12px; border-radius: 6px; cursor: pointer; touch-action: none;
+    background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+  }
+  .knob {
+    position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 1px 4px rgba(0,0,0,.25);
+    pointer-events: none; transition: transform .15s ease;
+  }
+  #hue .knob { top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+  #sv.active .knob, #hue.active .knob { transform: scale(1.18); }
+  #row {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px; height: 30px; padding: 0 8px;
+    border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 1px #e8e8e8;
+  }
+  #swatch { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); flex: none; }
+  #row span { color: #b4b4b4; font: 13px ui-monospace, "SF Mono", Menlo, monospace; }
+  #hex {
+    flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: transparent; color: #333;
+    font: 13px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em; text-transform: uppercase;
+    -webkit-user-select: text; user-select: text;
+  }
+
+  /* ── the artifact ────────────────────────────────────── */
+  .artifact { position: fixed; left: 0; top: 0; z-index: 1; will-change: transform; touch-action: none; }
+  .artifact img {
+    display: block; width: 100%; height: auto; border-radius: 2px; cursor: grab;
+    -webkit-user-drag: none; background: #fff;
+  }
+  .artifact.dragging img { cursor: grabbing; }
+  .artifact.gone { transition: opacity .5s ease, filter .5s ease; opacity: 0; filter: blur(3px); pointer-events: none; }
+  .caption {
+    position: absolute; left: 0; right: 0; top: 100%; padding-top: 9px;
+    opacity: 0; transform: translateY(-3px); transition: opacity .6s ease, transform .6s ease; pointer-events: none;
+  }
+  .artifact.placed .caption { opacity: 1; transform: none; pointer-events: auto; }
+  .caption a { color: inherit; text-decoration: none; }
+  .caption .title { color: #6a6a6a; font-size: 12.5px; }
+  .caption .title:hover { color: #222; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #ccc; }
+  .caption .meta { margin-top: 2px; font-size: 10.5px; color: #b9b9b9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .caption .meta a:hover { color: #777; }
+  .chip { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; vertical-align: 0;
+          box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15); }
+
+  /* ── droplet + thread (above the palette, never interactive) ── */
+  #droplet {
+    position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+    z-index: 3; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 2.5px rgba(0,0,0,.12), 0 3px 10px rgba(0,0,0,.2);
+  }
+  #thread { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+</style>
+</head>
+<body>
+  <div id="picker">
+    <div id="sv"><div class="knob"></div></div>
+    <div id="hue"><div class="knob"></div></div>
+    <label id="row"><div id="swatch"></div><span>#</span><input id="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex color"></label>
+  </div>
+  <svg id="thread"><path></path></svg>
+  <div id="droplet"></div>
+  <script src="app.js"></script>
+</body>
+</html>
