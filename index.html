@@ -18,7 +18,7 @@
   /* ── palette ─────────────────────────────────────────── */
   #picker {
     position: fixed; left: 50%; top: 50%; width: var(--pw); z-index: 2;
-    transform: translate(-50%, -50%);
+    translate: -50% -50%;
   }
   #sv {
     position: relative; height: 190px; border-radius: 8px; cursor: crosshair; touch-action: none;
@@ -75,6 +75,13 @@
     position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
     z-index: 3; pointer-events: none; opacity: 0; transition: opacity .25s ease;
     box-shadow: 0 0 0 2px #fff, 0 0 0 2.5px rgba(0,0,0,.12), 0 3px 10px rgba(0,0,0,.2);
+  }
+  /* ── phones: the palette moves to the top, so images have the room below it.
+     app.js reads the same query ─────────────────────── */
+  @media (max-width: 600px) and (min-height: 480px) {
+    #picker { top: 16px; translate: -50% 0; }
+    #sv { height: 150px; }
+    #hex { font-size: 16px; }   /* anything smaller and iOS zooms the page when it's tapped */
   }
   #thread { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
 </style>

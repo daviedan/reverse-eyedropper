@@ -7,6 +7,7 @@ const picker = $('#picker'), sv = $('#sv'), hue = $('#hue'), hexIn = $('#hex'), 
 const svKnob = sv.firstElementChild, hueKnob = hue.firstElementChild;
 const droplet = $('#droplet'), threadPath = $('#thread path');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const phone = matchMedia('(max-width: 600px) and (min-height: 480px)');   // palette on top, images below
 const toHex = (c) => '#' + c.toString(16).padStart(6, '0').toUpperCase();
 
 /* ══ color picker ═══════════════════════════════════════════════════════ */
@@ -239,7 +240,9 @@ function build(art, { img, meta, hit }) {
   const pw = picker.offsetWidth, ar = img.naturalHeight / img.naturalWidth;
   let W = pw * 1.75;
   W = Math.max(W, pw * 1.5);
-  W = Math.min(W, (innerHeight * 0.72) / ar, innerWidth * 0.92);
+  // on a phone, only as tall as fits between the palette and the bottom edge, caption included
+  const room = phone.matches ? innerHeight - picker.getBoundingClientRect().bottom - 18 - 43 - 12 : innerHeight * 0.72;
+  W = Math.min(W, room / ar, innerWidth * 0.92);
   const k = W / img.naturalWidth;
   art.W = W; art.Hh = W * ar;
   art.piv = { x: (hit.x + 0.5) * k, y: (hit.y + 0.5) * k };
@@ -279,7 +282,7 @@ function build(art, { img, meta, hit }) {
 
 /* Where an image goes when there is no cursor to carry it (touch, keyboard). */
 function restingPlace(art) {
-  const pr = picker.getBoundingClientRect(), g = 28, W = art.W, Hh = art.Hh + 34;
+  const pr = picker.getBoundingClientRect(), g = phone.matches ? 18 : 28, W = art.W, Hh = art.Hh + 34;
   const cx = (innerWidth - W) / 2, cy = (innerHeight - Hh) / 2;
   const opts = [
     { x: cx, y: pr.bottom + g }, { x: cx, y: pr.top - g - Hh },
@@ -401,7 +404,7 @@ function drawThread(a, dt) {
   const d = Math.hypot(ex - t.ox, ey - t.oy);
   if (!t.snapped && (d > 95 || a.state === 'placed' || a.failed)) {
     t.snapped = true; t.fx = ex; t.fy = ey;
-    if (d > 20) picker.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(.988)' }, { transform: 'translate(-50%,-50%) scale(1)' }],
+    if (d > 20) picker.animate([{ scale: 1 }, { scale: 0.988 }, { scale: 1 }],
       { duration: 260, easing: 'cubic-bezier(.3,.7,.4,1)' });
   }
   if (t.snapped) {
