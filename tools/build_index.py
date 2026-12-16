@@ -38,6 +38,7 @@ DATA = os.path.join(ROOT, "data")
 UA = "ReverseEyedropper/0.1 (small art experiment; color index builder)"
 THUMB_W = 500
 FORMAT_VERSION = 1
+MAX_PER_COLOR = 32   # common colors are in hundreds of images; listing a random 32 keeps the index small
 
 try:  # python.org builds on macOS ship without a CA bundle
     import certifi
@@ -240,7 +241,13 @@ def build_index(collection):
     r, g, b = cols >> 16, (cols >> 8) & 255, cols & 255
     shard = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)
     local = ((r & 15) << 8) | ((g & 15) << 4) | (b & 15)
-    order = np.lexsort((ids, local, shard))
+    # within each color, shuffle the images (repeatably) and keep the first MAX_PER_COLOR
+    order = np.lexsort((np.random.default_rng(0).random(len(ids), dtype=np.float32), cols))
+    sc = cols[order]
+    first = np.flatnonzero(np.concatenate([[True], sc[1:] != sc[:-1]]))
+    rank = np.arange(len(sc)) - np.repeat(first, np.diff(np.concatenate([first, [len(sc)]])))
+    order = order[rank < MAX_PER_COLOR]
+    order = order[np.lexsort((ids[order], local[order], shard[order]))]
     shard, local, ids = shard[order], local[order], ids[order]
 
     counts = np.bincount(shard, minlength=4096)
@@ -263,7 +270,7 @@ def build_index(collection):
                    for it in collection],
     }
     json.dump(manifest, open(os.path.join(DATA, "manifest.json"), "w"), separators=(",", ":"))
-    print(f"   {len(collection)} images · {len(cols):,} entries · {distinct:,} distinct colors "
+    print(f"   {len(collection)} images · {len(ids):,} entries · {distinct:,} distinct colors "
           f"({distinct / 2**24:.1%} of sRGB) · {np.count_nonzero(counts)} shards · "
           f"decoded by Chrome: {via_chrome}, by Pillow: {len(collection) - via_chrome}")
 
