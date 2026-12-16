@@ -1,49 +1,59 @@
 # Reverse Eyedropper
 
-Choose a color and pull out an image that contains it. Each image links to a Wikipedia article.
+I made a reverse eyedropper! Instead of pulling colors out of images, it pulls images out of colors.
+
+Pick a color and it finds a Wikipedia image with that color in it. Drag the image wherever you want and click the title to read the Wikipedia article. Pick another color and you get another image.
+
+[Try it here](https://jakeweber.net/reverse-eyedropper.html)
+
+[![Jackie Robinson, pulled out of the navy blue in his cap](https://jakeweber.net/images/reverse-eyedropper/preview.jpg)](https://jakeweber.net/reverse-eyedropper.html)
+
+## Run it yourself
+
+There's nothing to install besides Python. Download the repo, open a terminal in the folder, and run:
 
 ```
-python3 -m http.server 8417      # then open http://localhost:8417
+python3 -m http.server 8417
 ```
+
+Then go to http://localhost:8417. You need to be online, since the images load from Wikimedia.
 
 ## How it works
 
-**Collection.** `tools/build_index.py` samples English Wikipedia *featured articles* at random and takes each article's free-licensed lead image from Wikimedia Commons. For each image it records the article, the Commons file page, the author and the license (`data/manifest.json`).
+There are 877 images in here right now. They all come from Wikipedia's featured articles, which are the ones its editors consider the best on the site.
 
-**Exact pixels.** The builder downloads the same 500px Commons thumbnail that the page displays and keeps it in `cache/thumbs/`. It records every distinct fully opaque RGB value in that image as a browser shows it. It counts real pixels only: no dominant colors, no palettes, no binning.
+I went through every pixel of every image ahead of time and wrote down which colors are in it. That came out to about 3.3 million colors, or 20% of all the colors a screen can show. When you pick a color, the site looks it up in that list and picks randomly from the images that have it.
 
-"As a browser shows it" matters. A third of the collection has an embedded ICC color profile, and some PNGs have a gamma tag. Browsers convert both to sRGB, so the raw file values aren't what's on screen. The builder can decode in two ways:
+About half the time there's an exact match. The rest of the time you get the closest color I have. The caption tells you which one you got:
 
-- **Chrome (preferred):** `tools/decode_chrome.js` decodes every thumbnail in headless Chrome, exactly as the page does (draw to a canvas, read it back). The index then matches Chrome pixel for pixel.
-- **Pillow (fallback, no browser needed):** converts through the ICC profile or the PNG gamma. About 98% of its colors match Chrome's; the gap is small rounding differences between color engines.
+- `#142460, exactly`
+- `#3D5198, the nearest to #3D5199`
 
-The page still checks every pixel in whatever browser it runs in, which covers Safari and Firefox too.
+The image also grows out of the exact pixel that matched, so you can see where your color came from.
 
-`tools/check_decode.js` and `tools/compare_decode.py` measure how well an index agrees with Chrome on a sample of images.
+The list of colors is split into 3,690 small files in `data/shards`, grouped by similar colors. That way your browser only downloads the little piece it needs and not all 126 MB.
 
-**Index.** All `(color, image)` pairs go into 4096 shards. A shard's key is the top 4 bits of each channel. Each shard is a sorted list of little-endian `uint16` pairs `(low 12 bits of the color, image id)`. Looking up one color fetches one small file and runs a binary search.
+## Add more images
 
-**Honesty.**
-- If no image has the exact color, the page searches the shards for the nearest color (Euclidean RGB). It visits shards in order of their lower-bound distance, so the result really is the nearest.
-- The browser then checks the pixel in the decoded image itself, because ICC profiles and JPEG decoders can shift a value.
-- The caption states what was actually found: `#3A6F9C, exactly` or `#3A6F9D, the nearest to #3A6F9C`.
-- The image unfolds outward from that pixel.
-
-**Growing it.** The pipeline caches every step (`cache/`), so it fetches only new images:
+You'll need Python with `numpy`, `pillow` and `certifi`:
 
 ```
-python3 tools/build_index.py --add 500     # sample 500 more articles, rebuild shards
-python3 tools/build_index.py --refresh     # re-extract colors from cached thumbnails
-python3 tools/build_index.py               # rebuild shards from the cache only
+pip install numpy pillow certifi
+python3 tools/build_index.py --add 500
 ```
 
-To index exactly what Chrome displays, run the Chrome decode before the last step. The Node tools need `playwright-core` (`npm i playwright-core`) and Google Chrome installed (or set `CHROME=/path/to/chrome`):
+This grabs 500 random featured articles, downloads their main images, and rebuilds the list of colors. It takes a little under an hour because Wikimedia limits how fast you can download.
+
+**Heads up:** the images I downloaded are too big to keep in this repo. If you run this on a fresh copy, it starts a new collection and replaces my 877 images with yours.
+
+Some images have color settings baked in that make a browser show them slightly differently than Python does. Python gets about 98% of the colors right by itself. If you want all of them, have Chrome read the colors and then rebuild:
 
 ```
+npm i playwright-core
 NODE_PATH=./node_modules node tools/decode_chrome.js
 python3 tools/build_index.py
 ```
 
-Wikimedia's upload server throttles bulk thumbnail downloads. The builder waits 4 s between images and honors `Retry-After`, so expect about an hour per 600 new images.
+## Image credits
 
-Image ids are `uint16`, so one index holds up to 65,535 images.
+The images belong to the people who made them, and each has its own license. The caption under every image credits the artist and links to the original on Wikimedia Commons. The full list is in `data/manifest.json`.
