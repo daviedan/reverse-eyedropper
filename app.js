@@ -211,7 +211,6 @@ let zTop = 10;                // stacking order among artifacts (palette sits ab
 let thread = null;            // elastic strand from the palette to the droplet
 
 function select(color, origin, mode) {
-  closePinMenu();
   if (A && !A.pinned) retire(A);
   const art = {
     color, mode, state: mode,             // carry | auto | placed | drag
@@ -256,7 +255,7 @@ function build(art, { img, meta, hit }) {
   el.style.width = W + 'px';
   el.style.transformOrigin = `${art.piv.x}px ${art.piv.y}px`;
   img.alt = meta.article;
-  img.title = 'Click to pin to your collage · drag to move';
+  img.title = 'Click to pin · drag to move · right-click to remove';
   el.appendChild(img);
 
   const exact = hit.color === art.color;
@@ -283,12 +282,14 @@ function build(art, { img, meta, hit }) {
   }
 
   img.addEventListener('pointerdown', (e) => grab(art, e));
+  img.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); discard(art); });
   document.body.appendChild(el);
   art.el = el; art.img = img; art.ready = true; art.readyAt = performance.now();
 
   if (art.mode === 'auto' && art.state === 'auto') {
     const p = restingPlace(art); art.tx = p.x; art.ty = p.y;
   }
+  if (art.restBeside) { const p = restingPlace(art); art.tx = p.x; art.ty = p.y; }
   if (art.state === 'placed') settle(art);
 }
 
@@ -319,9 +320,15 @@ function settle(art) {
 
 /* Drop the carried image with a click anywhere off the palette. */
 addEventListener('pointerdown', (e) => {
-  if (!A || A.state !== 'carry' || picker.contains(e.target)) return;
+  if (!A || A.state !== 'carry' || e.button) return;   // right-click is handled by 'contextmenu'
   e.preventDefault(); e.stopPropagation();
-  A.tx = e.clientX; A.ty = e.clientY;
+  if (picker.contains(e.target)) {
+    // A click on the palette puts the image down beside it, rather than leaving it stuck to the
+    // cursor and starting a new pick. The next click on the palette picks a new color as usual.
+    A.restBeside = true;
+    if (A.ready) { const p = restingPlace(A); A.tx = p.x; A.ty = p.y; }
+    else { A.tx = A.x; A.ty = A.y; }
+  } else { A.tx = e.clientX; A.ty = e.clientY; }
   settle(A);
   if (!A.ready) A.droppedEarly = true;
 }, true);
@@ -329,7 +336,6 @@ addEventListener('pointerdown', (e) => {
 function grab(art, e) {
   if ((art !== A && !art.pinned) || art.state !== 'placed' || e.button) return;
   e.preventDefault();
-  closePinMenu();
   art.el.style.zIndex = ++zTop;          // bring to the front of the collage
   const down = { x: e.clientX, y: e.clientY, t: performance.now() };
   // re-anchor the pivot under the finger without a visual jump
@@ -353,10 +359,7 @@ function grab(art, e) {
     if (A === art || art.pinned) art.state = 'placed';
     // a click (not a drag) toggles pinning
     const still = Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5 && performance.now() - down.t < 500;
-    if (ev.type === 'pointerup' && still) {
-      if (!art.pinned) pin(art);
-      else openPinMenu(art, ev.clientX, ev.clientY);
-    }
+    if (ev.type === 'pointerup' && still && !art.pinned) pin(art);
   };
   img.addEventListener('pointermove', move); img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
 }
@@ -366,46 +369,24 @@ function pin(art) {
   art.pinned = true;
   pinned.add(art);
   art.el.classList.add('pinned');
-  art.img.title = 'Click to let go · drag to move';
+  art.img.title = 'Drag to move · drag a corner to resize · right-click to remove';
   art.vs -= 0.6;                         // a little press as the tack goes in
 }
 
-function unpin(art) {
+/* Right-click (two-finger click) removes an image, pinned or not. */
+function discard(art) {
   pinned.delete(art);
   art.pinned = false;
   retire(art);
   if (A === art) { A = null; droplet.style.opacity = 0; }
 }
-
-const pinMenu = document.createElement('div');
-pinMenu.id = 'pinmenu';
-pinMenu.innerHTML = '<button data-act="go">Let go</button><button data-act="keep">Keep pinned</button>';
-document.body.appendChild(pinMenu);
-let menuFor = null;
-
-function openPinMenu(art, x, y) {
-  menuFor = art;
-  pinMenu.classList.add('open');
-  const w = pinMenu.offsetWidth, h = pinMenu.offsetHeight;
-  pinMenu.style.left = clamp(x - w / 2, 8, innerWidth - w - 8) + 'px';
-  pinMenu.style.top = clamp(y + 10, 8, innerHeight - h - 8) + 'px';
-}
-function closePinMenu() { menuFor = null; pinMenu.classList.remove('open'); }
-
-pinMenu.addEventListener('pointerdown', (e) => e.stopPropagation());
-pinMenu.addEventListener('click', (e) => {
-  const act = e.target.dataset && e.target.dataset.act;
-  if (act === 'go' && menuFor) unpin(menuFor);
-  closePinMenu();
-});
-addEventListener('pointerdown', (e) => { if (menuFor && !pinMenu.contains(e.target)) closePinMenu(); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') closePinMenu(); });
+// no browser context menu anywhere except the hex field
+addEventListener('contextmenu', (e) => { if (e.target !== hexIn) e.preventDefault(); });
 
 /* Drag a photo corner of a pinned image to resize it; the opposite corner stays put. */
 function resize(art, corner, e) {
   if (!art.pinned || art.state !== 'placed' || e.button) return;
   e.preventDefault(); e.stopPropagation();
-  closePinMenu();
   art.el.style.zIndex = ++zTop;
   // anchor to the opposite corner exactly where it is on screen, then stop any leftover motion
   const r = art.img.getBoundingClientRect();

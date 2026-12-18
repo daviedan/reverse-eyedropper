@@ -89,19 +89,6 @@
   .corner.br::before { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); transform-origin: 100% 100%; }
   .artifact.pinned .caption { opacity: 0; }
   .artifact.pinned:hover .caption { opacity: 1; }
-  #pinmenu {
-    position: fixed; z-index: 100002; display: none; gap: 2px; padding: 3px; border-radius: 8px;
-    background: rgba(255,255,255,.96); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 6px 20px rgba(0,0,0,.16);
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  }
-  #pinmenu.open { display: flex; }
-  #pinmenu button {
-    font: inherit; font-size: 12px; color: #444; background: none; border: 0; border-radius: 5px;
-    padding: 5px 10px; cursor: pointer;
-  }
-  #pinmenu button:hover { background: #f0f0f0; color: #111; }
-  #pinmenu button[data-act="go"] { color: #c62828; }
-
   /* ── droplet + thread (above the palette, never interactive) ── */
   #droplet {
     position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
