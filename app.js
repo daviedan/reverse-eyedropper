@@ -205,11 +205,14 @@ function spring(x, v, target, k, c, dt) { v += (k * (target - x) - c * v) * dt; 
 const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; } }, { passive: true });
 
-let A = null;                 // the one live artifact
+let A = null;                 // the newest artifact (the one the palette controls)
+const pinned = new Set();     // artifacts pinned to the collage; they survive new picks
+let zTop = 10;                // stacking order among artifacts (palette sits above them all)
 let thread = null;            // elastic strand from the palette to the droplet
 
 function select(color, origin, mode) {
-  if (A) retire(A);
+  closePinMenu();
+  if (A && !A.pinned) retire(A);
   const art = {
     color, mode, state: mode,             // carry | auto | placed | drag
     x: origin.x, y: origin.y, vx: 0, vy: 0, tx: origin.x, ty: origin.y,
@@ -249,9 +252,11 @@ function build(art, { img, meta, hit }) {
 
   const el = document.createElement('div');
   el.className = 'artifact';
+  el.style.zIndex = ++zTop;
   el.style.width = W + 'px';
   el.style.transformOrigin = `${art.piv.x}px ${art.piv.y}px`;
   img.alt = meta.article;
+  img.title = 'Click to pin to your collage · drag to move';
   el.appendChild(img);
 
   const exact = hit.color === art.color;
@@ -315,8 +320,11 @@ addEventListener('pointerdown', (e) => {
 }, true);
 
 function grab(art, e) {
-  if (art !== A || art.state !== 'placed' || e.button) return;
+  if ((art !== A && !art.pinned) || art.state !== 'placed' || e.button) return;
   e.preventDefault();
+  closePinMenu();
+  art.el.style.zIndex = ++zTop;          // bring to the front of the collage
+  const down = { x: e.clientX, y: e.clientY, t: performance.now() };
   // re-anchor the pivot under the finger without a visual jump
   const r = art.img.getBoundingClientRect();
   const lx = (e.clientX - r.left) * (art.W / r.width), ly = (e.clientY - r.top) * (art.Hh / r.height);
@@ -332,13 +340,59 @@ function grab(art, e) {
   const img = art.img;
   img.setPointerCapture(e.pointerId);
   const move = (ev) => { art.tx = ev.clientX - art.off.x; art.ty = ev.clientY - art.off.y; };
-  const up = () => {
+  const up = (ev) => {
     img.removeEventListener('pointermove', move); img.removeEventListener('pointerup', up); img.removeEventListener('pointercancel', up);
     art.el.classList.remove('dragging');
-    if (A === art) art.state = 'placed';
+    if (A === art || art.pinned) art.state = 'placed';
+    // a click (not a drag) toggles pinning
+    const still = Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5 && performance.now() - down.t < 500;
+    if (ev.type === 'pointerup' && still) {
+      if (!art.pinned) pin(art);
+      else openPinMenu(art, ev.clientX, ev.clientY);
+    }
   };
   img.addEventListener('pointermove', move); img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
 }
+
+/* ══ collage: pinning ═══════════════════════════════════════════════════ */
+function pin(art) {
+  art.pinned = true;
+  pinned.add(art);
+  art.el.classList.add('pinned');
+  art.img.title = 'Click to let go · drag to move';
+  art.vs -= 0.6;                         // a little press as the tack goes in
+}
+
+function unpin(art) {
+  pinned.delete(art);
+  art.pinned = false;
+  retire(art);
+  if (A === art) { A = null; droplet.style.opacity = 0; }
+}
+
+const pinMenu = document.createElement('div');
+pinMenu.id = 'pinmenu';
+pinMenu.innerHTML = '<button data-act="go">Let go</button><button data-act="keep">Keep pinned</button>';
+document.body.appendChild(pinMenu);
+let menuFor = null;
+
+function openPinMenu(art, x, y) {
+  menuFor = art;
+  pinMenu.classList.add('open');
+  const w = pinMenu.offsetWidth, h = pinMenu.offsetHeight;
+  pinMenu.style.left = clamp(x - w / 2, 8, innerWidth - w - 8) + 'px';
+  pinMenu.style.top = clamp(y + 10, 8, innerHeight - h - 8) + 'px';
+}
+function closePinMenu() { menuFor = null; pinMenu.classList.remove('open'); }
+
+pinMenu.addEventListener('pointerdown', (e) => e.stopPropagation());
+pinMenu.addEventListener('click', (e) => {
+  const act = e.target.dataset && e.target.dataset.act;
+  if (act === 'go' && menuFor) unpin(menuFor);
+  closePinMenu();
+});
+addEventListener('pointerdown', (e) => { if (menuFor && !pinMenu.contains(e.target)) closePinMenu(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closePinMenu(); });
 
 /* ══ frame loop ═════════════════════════════════════════════════════════ */
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -348,6 +402,7 @@ function frame(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
   const a = A;
   if (a) step(a, now, dt);
+  for (const p of pinned) if (p !== a) step(p, now, dt);
   drawThread(a, dt);
   requestAnimationFrame(frame);
 }
@@ -375,8 +430,10 @@ function step(a, now, dt) {
   const blooming = a.ready && now - a.readyAt > 120;
   const showDrop = !a.failed && (!a.ready || (overPalette && a.state !== 'placed') || !blooming);
   const pulse = a.ready ? 1 : 1 + 0.12 * Math.sin((now - a.born) / 140);
-  droplet.style.opacity = showDrop ? 1 : 0;
-  droplet.style.transform = `translate(${a.x}px,${a.y}px) scale(${a.dropS * pulse})`;
+  if (a === A) {
+    droplet.style.opacity = showDrop ? 1 : 0;
+    droplet.style.transform = `translate(${a.x}px,${a.y}px) scale(${a.dropS * pulse})`;
+  }
 
   if (!a.ready) return;
 

@@ -17,7 +17,7 @@
 
   /* ── palette ─────────────────────────────────────────── */
   #picker {
-    position: fixed; left: 50%; top: 50%; width: var(--pw); z-index: 2;
+    position: fixed; left: 50%; top: 50%; width: var(--pw); z-index: 100000;
     translate: -50% -50%;
   }
   #sv {
@@ -70,10 +70,32 @@
   .chip { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; vertical-align: 0;
           box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15); }
 
+  /* ── collage: pinned images get a thumbtack, captions on hover ── */
+  .artifact.pinned::before {
+    content: ''; position: absolute; left: 50%; top: -5px; width: 13px; height: 13px; margin-left: -6.5px;
+    border-radius: 50%; z-index: 1; pointer-events: none;
+    background: radial-gradient(circle at 35% 32%, #ff8a80 0 18%, #e53935 45%, #9f1d1a 100%);
+    box-shadow: 0 2px 3px rgba(0,0,0,.35), 1px 4px 6px rgba(0,0,0,.15);
+  }
+  .artifact.pinned .caption { opacity: 0; }
+  .artifact.pinned:hover .caption { opacity: 1; }
+  #pinmenu {
+    position: fixed; z-index: 100002; display: none; gap: 2px; padding: 3px; border-radius: 8px;
+    background: rgba(255,255,255,.96); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 6px 20px rgba(0,0,0,.16);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  #pinmenu.open { display: flex; }
+  #pinmenu button {
+    font: inherit; font-size: 12px; color: #444; background: none; border: 0; border-radius: 5px;
+    padding: 5px 10px; cursor: pointer;
+  }
+  #pinmenu button:hover { background: #f0f0f0; color: #111; }
+  #pinmenu button[data-act="go"] { color: #c62828; }
+
   /* ── droplet + thread (above the palette, never interactive) ── */
   #droplet {
     position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-    z-index: 3; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+    z-index: 100001; pointer-events: none; opacity: 0; transition: opacity .25s ease;
     box-shadow: 0 0 0 2px #fff, 0 0 0 2.5px rgba(0,0,0,.12), 0 3px 10px rgba(0,0,0,.2);
   }
   /* ── phones: the palette moves to the top, so images have the room below it.
@@ -83,7 +105,7 @@
     #sv { height: 150px; }
     #hex { font-size: 16px; }   /* anything smaller and iOS zooms the page when it's tapped */
   }
-  #thread { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+  #thread { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 100001; pointer-events: none; overflow: visible; }
 </style>
 </head>
 <body>
