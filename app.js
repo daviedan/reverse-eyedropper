@@ -255,7 +255,7 @@ function build(art, { img, meta, hit }) {
   el.style.width = W + 'px';
   el.style.transformOrigin = `${art.piv.x}px ${art.piv.y}px`;
   img.alt = meta.article;
-  img.title = 'Click to pin · drag to move · right-click to remove';
+  img.title = 'Click to pin · drag to move · double-click to remove';
   el.appendChild(img);
 
   const exact = hit.color === art.color;
@@ -282,7 +282,6 @@ function build(art, { img, meta, hit }) {
   }
 
   img.addEventListener('pointerdown', (e) => grab(art, e));
-  img.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); discard(art); });
   document.body.appendChild(el);
   art.el = el; art.img = img; art.ready = true; art.readyAt = performance.now();
 
@@ -320,7 +319,7 @@ function settle(art) {
 
 /* Drop the carried image with a click anywhere off the palette. */
 addEventListener('pointerdown', (e) => {
-  if (!A || A.state !== 'carry' || e.button) return;   // right-click is handled by 'contextmenu'
+  if (!A || A.state !== 'carry' || e.button) return;   // right-click keeps the normal browser menu
   e.preventDefault(); e.stopPropagation();
   if (picker.contains(e.target)) {
     // A click on the palette puts the image down beside it, rather than leaving it stuck to the
@@ -359,7 +358,13 @@ function grab(art, e) {
     if (A === art || art.pinned) art.state = 'placed';
     // a click (not a drag) toggles pinning
     const still = Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5 && performance.now() - down.t < 500;
-    if (ev.type === 'pointerup' && still && !art.pinned) pin(art);
+    if (ev.type === 'pointerup' && still) {
+      // the first click pins; a second click within a moment is a double-click and removes it
+      const now = performance.now();
+      if (art.lastClick && now - art.lastClick < 400) { discard(art); return; }
+      art.lastClick = now;
+      if (!art.pinned) pin(art);
+    } else art.lastClick = 0;
   };
   img.addEventListener('pointermove', move); img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
 }
@@ -369,19 +374,17 @@ function pin(art) {
   art.pinned = true;
   pinned.add(art);
   art.el.classList.add('pinned');
-  art.img.title = 'Drag to move · drag a corner to resize · right-click to remove';
+  art.img.title = 'Drag to move · drag a corner to resize · double-click to remove';
   art.vs -= 0.6;                         // a little press as the tack goes in
 }
 
-/* Right-click (two-finger click) removes an image, pinned or not. */
+/* Double-click removes an image, pinned or not. */
 function discard(art) {
   pinned.delete(art);
   art.pinned = false;
   retire(art);
   if (A === art) { A = null; droplet.style.opacity = 0; }
 }
-// no browser context menu anywhere except the hex field
-addEventListener('contextmenu', (e) => { if (e.target !== hexIn) e.preventDefault(); });
 
 /* Drag a photo corner of a pinned image to resize it; the opposite corner stays put. */
 function resize(art, corner, e) {
