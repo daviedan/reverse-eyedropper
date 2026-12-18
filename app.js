@@ -255,7 +255,7 @@ function build(art, { img, meta, hit }) {
   el.style.width = W + 'px';
   el.style.transformOrigin = `${art.piv.x}px ${art.piv.y}px`;
   img.alt = meta.article;
-  img.title = 'Click to pin · drag to move · double-click to remove';
+  img.title = 'Click to pin · drag to move · right-click to remove · double-click for more';
   el.appendChild(img);
 
   const exact = hit.color === art.color;
@@ -282,6 +282,7 @@ function build(art, { img, meta, hit }) {
   }
 
   img.addEventListener('pointerdown', (e) => grab(art, e));
+  img.addEventListener('contextmenu', (e) => { e.preventDefault(); closeMenu(); discard(art); });
   document.body.appendChild(el);
   art.el = el; art.img = img; art.ready = true; art.readyAt = performance.now();
 
@@ -319,7 +320,7 @@ function settle(art) {
 
 /* Drop the carried image with a click anywhere off the palette. */
 addEventListener('pointerdown', (e) => {
-  if (!A || A.state !== 'carry' || e.button) return;   // right-click keeps the normal browser menu
+  if (!A || A.state !== 'carry' || e.button) return;   // right-click is handled by 'contextmenu'
   e.preventDefault(); e.stopPropagation();
   if (picker.contains(e.target)) {
     // A click on the palette puts the image down beside it, rather than leaving it stuck to the
@@ -359,9 +360,9 @@ function grab(art, e) {
     // a click (not a drag) toggles pinning
     const still = Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5 && performance.now() - down.t < 500;
     if (ev.type === 'pointerup' && still) {
-      // the first click pins; a second click within a moment is a double-click and removes it
+      // the first click pins; a second click within a moment is a double-click and opens the menu
       const now = performance.now();
-      if (art.lastClick && now - art.lastClick < 400) { discard(art); return; }
+      if (art.lastClick && now - art.lastClick < 400) { art.lastClick = 0; openMenu(art, ev.clientX, ev.clientY); return; }
       art.lastClick = now;
       if (!art.pinned) pin(art);
     } else art.lastClick = 0;
@@ -374,17 +375,56 @@ function pin(art) {
   art.pinned = true;
   pinned.add(art);
   art.el.classList.add('pinned');
-  art.img.title = 'Drag to move · drag a corner to resize · double-click to remove';
+  art.img.title = 'Drag to move · drag a corner to resize · right-click to remove · double-click for more';
   art.vs -= 0.6;                         // a little press as the tack goes in
 }
 
-/* Double-click removes an image, pinned or not. */
+/* Right-click (two-finger click) removes an image, pinned or not. */
 function discard(art) {
   pinned.delete(art);
   art.pinned = false;
   retire(art);
   if (A === art) { A = null; droplet.style.opacity = 0; }
 }
+
+/* Double-click opens a small menu: the article, the image on Commons, copy its link. */
+const menu = document.createElement('div');
+menu.id = 'imgmenu';
+menu.innerHTML = `<button data-act="article">Read the Wikipedia article</button>
+  <button data-act="commons">View image on Wikimedia Commons</button>
+  <button data-act="copy">Copy image link</button>`;
+document.body.appendChild(menu);
+let menuFor = null;
+
+function openMenu(art, x, y) {
+  menuFor = art;
+  menu.classList.add('open');
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = clamp(x + 4, 8, innerWidth - w - 8) + 'px';
+  menu.style.top = clamp(y + 4, 8, innerHeight - h - 8) + 'px';
+}
+function closeMenu() { menuFor = null; menu.classList.remove('open'); }
+
+function copyText(t) {
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = 0;
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (_) {}
+  ta.remove();
+}
+
+menu.addEventListener('pointerdown', (e) => e.stopPropagation());
+menu.addEventListener('click', (e) => {
+  const act = e.target.dataset && e.target.dataset.act, art = menuFor;
+  closeMenu();
+  if (!act || !art || !art.el) return;
+  const link = (sel) => art.el.querySelector(sel).href;
+  if (act === 'article') window.open(link('.title'), '_blank', 'noopener');
+  if (act === 'commons') window.open(link('.credit'), '_blank', 'noopener');
+  if (act === 'copy') copyText(link('.credit'));
+});
+addEventListener('pointerdown', (e) => { if (menuFor && !menu.contains(e.target)) closeMenu(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
 /* Drag a photo corner of a pinned image to resize it; the opposite corner stays put. */
 function resize(art, corner, e) {
@@ -421,17 +461,6 @@ function resize(art, corner, e) {
   };
   k.addEventListener('pointermove', move); k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
 }
-
-/* ══ the key (how to play) ══════════════════════════════════════════════
-   Open on every launch; the red ⓧ tucks it into the key icon, which reopens it. */
-const help = $('#help'), helpKey = $('#help-key');
-function showHelp(open) {
-  help.classList.toggle('closed', !open);
-  helpKey.classList.toggle('shown', !open);
-}
-$('#help-close').addEventListener('click', () => showHelp(false));
-helpKey.addEventListener('click', () => showHelp(true));
-addEventListener('keydown', (e) => { if (e.key === 'Escape') showHelp(false); });
 
 /* ══ frame loop ═════════════════════════════════════════════════════════ */
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);

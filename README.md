@@ -1,3 +1,32 @@
+# Reverse Eyedropper: collage edition
+
+A fork of [polymathematics/reverse-eyedropper](https://github.com/polymathematics/reverse-eyedropper) that lets you pin images and build a collage, plus a small Mac app so it can live on your desktop.
+
+## How to play
+
+| To do this | Do this |
+|---|---|
+| Pick a color | Drag in the palette or along the rainbow slider, or type a hex code and press Enter |
+| Put the image down | It follows your mouse. Click anywhere to place it, or click the palette to set it down beside it |
+| Move an image | Drag it |
+| Pin an image | Click it. Black triangles appear on its corners, and it stays when you pick a new color |
+| Resize a pinned image | Drag one of its corners |
+| Remove an image | Right-click it (two-finger click on a trackpad) |
+| More options | Double-click an image to read its Wikipedia article, view it on Wikimedia Commons, or copy its link |
+| Start over | ⌘R |
+
+## The Mac app
+
+```
+desktop/build.sh
+```
+
+This builds `Reverse Eyedropper.app`, installs it in `~/Applications` and puts a shortcut on your Desktop. You only need the Xcode command line tools (`xcode-select --install`). The app serves the page from inside itself, so there's no server to run, but it needs to be online to load the images from Wikimedia. Run the script again after you change the code.
+
+---
+
+*The original README follows.*
+
 # Reverse Eyedropper
 
 I made a reverse eyedropper! Instead of pulling colors out of images, it pulls images out of colors.
