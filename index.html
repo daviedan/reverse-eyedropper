@@ -71,18 +71,23 @@
           box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15); }
 
   /* ── collage: pinned images get a thumbtack, captions on hover ── */
-  /* photo corners: 3mm black triangles; drag one to resize */
-  .corner { position: absolute; width: 20px; height: 20px; z-index: 1; display: none; touch-action: none; }
+  /* photo corners: triangles in the picked color, ~8mm at the image's first size and
+     scaling with it (--cs, --cc set in app.js); drag one to resize */
+  .corner {
+    --box: max(20px, var(--cs));
+    position: absolute; width: var(--box); height: var(--box); z-index: 1; display: none; touch-action: none;
+    filter: drop-shadow(0 0 .6px rgba(0,0,0,.45));   /* keeps pale colors visible */
+  }
   .artifact.pinned .corner { display: block; }
   .corner::before {
-    content: ''; position: absolute; width: 3mm; height: 3mm; background: #111;
+    content: ''; position: absolute; width: var(--cs); height: var(--cs); background: var(--cc, #111);
     transition: transform .12s ease;
   }
-  .corner:hover::before, .artifact.resizing .corner::before { transform: scale(1.25); }
+  .corner:hover::before, .artifact.resizing .corner::before { transform: scale(1.12); }
   .corner.tl { left: 0; top: 0; cursor: nwse-resize; }
   .corner.tr { right: 0; top: 0; cursor: nesw-resize; }
-  .corner.bl { left: 0; top: calc(var(--ih) - 20px); cursor: nesw-resize; }
-  .corner.br { right: 0; top: calc(var(--ih) - 20px); cursor: nwse-resize; }
+  .corner.bl { left: 0; top: calc(var(--ih) - var(--box)); cursor: nesw-resize; }
+  .corner.br { right: 0; top: calc(var(--ih) - var(--box)); cursor: nwse-resize; }
   .corner.tl::before { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); transform-origin: 0 0; }
   .corner.tr::before { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); transform-origin: 100% 0; }
   .corner.bl::before { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); transform-origin: 0 100%; }

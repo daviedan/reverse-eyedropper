@@ -274,6 +274,9 @@ function build(art, { img, meta, hit }) {
   cr.title = `${meta.file.replace(/_/g, ' ')} — ${credit}`;
   el.appendChild(cap);
   el.style.setProperty('--ih', art.Hh + 'px');
+  el.style.setProperty('--cc', toHex(art.color));        // corners wear the color you picked
+  art.W0 = W;
+  art.el = el; cornerSize(art);
   for (const c of ['tl', 'tr', 'bl', 'br']) {
     const k = document.createElement('div');
     k.className = 'corner ' + c;
@@ -448,6 +451,10 @@ menu.addEventListener('click', (e) => {
 addEventListener('pointerdown', (e) => { if (menuFor && !menu.contains(e.target)) closeMenu(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
+/* Photo corners are 8mm at the image's first size and scale with it. */
+const MM = 96 / 25.4;
+function cornerSize(art) { art.el.style.setProperty('--cs', (8 * MM * art.W / art.W0).toFixed(2) + 'px'); }
+
 /* Drag a photo corner of a pinned image to resize it; the opposite corner stays put. */
 function resize(art, corner, e) {
   if (!art.pinned || art.state !== 'placed' || e.button) return;
@@ -471,6 +478,7 @@ function resize(art, corner, e) {
     art.W = W; art.Hh = Hh;
     art.el.style.width = W + 'px';
     art.el.style.setProperty('--ih', Hh + 'px');
+    cornerSize(art);
     art.el.style.transformOrigin = `${art.piv.x}px ${art.piv.y}px`;
     const nl = right ? ox : ox - W, nt = bottom ? oy : oy - Hh;
     art.x = art.tx = nl + art.piv.x; art.y = art.ty = nt + art.piv.y;
