@@ -71,12 +71,22 @@
           box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15); }
 
   /* ── collage: pinned images get a thumbtack, captions on hover ── */
-  .artifact.pinned::before {
-    content: ''; position: absolute; left: 50%; top: -5px; width: 13px; height: 13px; margin-left: -6.5px;
-    border-radius: 50%; z-index: 1; pointer-events: none;
-    background: radial-gradient(circle at 35% 32%, #ff8a80 0 18%, #e53935 45%, #9f1d1a 100%);
-    box-shadow: 0 2px 3px rgba(0,0,0,.35), 1px 4px 6px rgba(0,0,0,.15);
+  /* photo corners: 3mm black triangles; drag one to resize */
+  .corner { position: absolute; width: 20px; height: 20px; z-index: 1; display: none; touch-action: none; }
+  .artifact.pinned .corner { display: block; }
+  .corner::before {
+    content: ''; position: absolute; width: 3mm; height: 3mm; background: #111;
+    transition: transform .12s ease;
   }
+  .corner:hover::before, .artifact.resizing .corner::before { transform: scale(1.25); }
+  .corner.tl { left: 0; top: 0; cursor: nwse-resize; }
+  .corner.tr { right: 0; top: 0; cursor: nesw-resize; }
+  .corner.bl { left: 0; top: calc(var(--ih) - 20px); cursor: nesw-resize; }
+  .corner.br { right: 0; top: calc(var(--ih) - 20px); cursor: nwse-resize; }
+  .corner.tl::before { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); transform-origin: 0 0; }
+  .corner.tr::before { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); transform-origin: 100% 0; }
+  .corner.bl::before { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); transform-origin: 0 100%; }
+  .corner.br::before { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); transform-origin: 100% 100%; }
   .artifact.pinned .caption { opacity: 0; }
   .artifact.pinned:hover .caption { opacity: 1; }
   #pinmenu {

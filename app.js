@@ -274,6 +274,13 @@ function build(art, { img, meta, hit }) {
   const cr = cap.querySelector('.credit'); cr.href = meta.page; cr.textContent = credit || 'Wikimedia Commons';
   cr.title = `${meta.file.replace(/_/g, ' ')} — ${credit}`;
   el.appendChild(cap);
+  el.style.setProperty('--ih', art.Hh + 'px');
+  for (const c of ['tl', 'tr', 'bl', 'br']) {
+    const k = document.createElement('div');
+    k.className = 'corner ' + c;
+    k.addEventListener('pointerdown', (e) => resize(art, c, e));
+    el.appendChild(k);
+  }
 
   img.addEventListener('pointerdown', (e) => grab(art, e));
   document.body.appendChild(el);
@@ -393,6 +400,43 @@ pinMenu.addEventListener('click', (e) => {
 });
 addEventListener('pointerdown', (e) => { if (menuFor && !pinMenu.contains(e.target)) closePinMenu(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closePinMenu(); });
+
+/* Drag a photo corner of a pinned image to resize it; the opposite corner stays put. */
+function resize(art, corner, e) {
+  if (!art.pinned || art.state !== 'placed' || e.button) return;
+  e.preventDefault(); e.stopPropagation();
+  closePinMenu();
+  art.el.style.zIndex = ++zTop;
+  // anchor to the opposite corner exactly where it is on screen, then stop any leftover motion
+  const r = art.img.getBoundingClientRect();
+  const right = corner[1] === 'r', bottom = corner[0] === 'b';
+  const ox = right ? r.left : r.right, oy = bottom ? r.top : r.bottom;   // the fixed corner
+  art.s = 1; art.vs = 0; art.rot = 0; art.vr = 0; art.vx = art.vy = 0;
+  const ar = art.Hh / art.W, minW = 80;
+  art.state = 'resize';
+  art.el.classList.add('resizing');
+  const k = e.currentTarget;
+  k.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const dx = right ? ev.clientX - ox : ox - ev.clientX;
+    const dy = bottom ? ev.clientY - oy : oy - ev.clientY;
+    const W = Math.max(minW, dx, dy / ar), Hh = W * ar, f = W / art.W;
+    art.piv = { x: art.piv.x * f, y: art.piv.y * f };
+    art.W = W; art.Hh = Hh;
+    art.el.style.width = W + 'px';
+    art.el.style.setProperty('--ih', Hh + 'px');
+    art.el.style.transformOrigin = `${art.piv.x}px ${art.piv.y}px`;
+    const nl = right ? ox : ox - W, nt = bottom ? oy : oy - Hh;
+    art.x = art.tx = nl + art.piv.x; art.y = art.ty = nt + art.piv.y;
+    art.vx = art.vy = 0;
+  };
+  const up = () => {
+    k.removeEventListener('pointermove', move); k.removeEventListener('pointerup', up); k.removeEventListener('pointercancel', up);
+    art.el.classList.remove('resizing');
+    art.state = 'placed';
+  };
+  k.addEventListener('pointermove', move); k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
+}
 
 /* ══ frame loop ═════════════════════════════════════════════════════════ */
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
