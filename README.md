@@ -8,6 +8,7 @@ A fork of [polymathematics/reverse-eyedropper](https://github.com/polymathematic
 |---|---|
 | Pick a color | Drag in the palette or along the rainbow slider, or type a hex code and press Enter |
 | Put the image down | It follows your mouse. Click anywhere to place it, or click the palette to set it down beside it |
+| Throw it away before putting it down | Swipe down with two fingers to flick it off the screen, or right-click, or press Esc |
 | Move an image | Drag it |
 | Pin an image | Click it. Black triangles appear on its corners, and it stays when you pick a new color |
 | Resize a pinned image | Drag one of its corners |

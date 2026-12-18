@@ -387,6 +387,34 @@ function discard(art) {
   if (A === art) { A = null; droplet.style.opacity = 0; }
 }
 
+/* Get rid of the image you're still carrying, without putting it down:
+   a two-finger swipe down flicks it off the screen; right-click or Esc do the same. */
+const tossing = new Set();
+function toss(art) {
+  if (A !== art || art.state !== 'carry') return;
+  art.state = 'toss';
+  art.vy = Math.max(art.vy, 250);
+  art.vr = (art.vx >= 0 ? 1 : -1) * (90 + Math.random() * 90);
+  tossing.add(art);
+  setTimeout(() => tossing.delete(art), 700);
+  discard(art);
+}
+const carrying = () => A && A.state === 'carry';
+addEventListener('contextmenu', (e) => { if (carrying()) { e.preventDefault(); e.stopPropagation(); toss(A); } }, true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && carrying()) toss(A); });
+let swipe = 0, swipeT = 0;
+addEventListener('wheel', (e) => {
+  if (!carrying() || e.ctrlKey) { swipe = 0; return; }        // ctrlKey = pinch-zoom
+  e.preventDefault();
+  const now = performance.now();
+  if (now - swipeT > 250) swipe = 0;                           // a fresh gesture
+  swipeT = now;
+  // fingers moving down, whichever way the Mac's scroll direction is set
+  const down = e.webkitDirectionInvertedFromDevice ? -e.deltaY : e.deltaY;
+  swipe = Math.max(0, swipe + down);
+  if (swipe > 90) { swipe = 0; toss(A); }
+}, { passive: false });
+
 /* Double-click opens a small menu: the article, the image on Commons, copy its link. */
 const menu = document.createElement('div');
 menu.id = 'imgmenu';
@@ -471,11 +499,17 @@ function frame(now) {
   const a = A;
   if (a) step(a, now, dt);
   for (const p of pinned) if (p !== a) step(p, now, dt);
+  for (const t of tossing) step(t, now, dt);
   drawThread(a, dt);
   requestAnimationFrame(frame);
 }
 
 function step(a, now, dt) {
+  if (a.state === 'toss') {                                    // falling off the screen
+    a.vy += 2600 * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.vr * dt;
+    if (a.el) a.el.style.transform = `translate(${a.x - a.piv.x}px,${a.y - a.piv.y}px) rotate(${a.rot}deg) scale(${a.s})`;
+    return;
+  }
   if (a.state === 'carry') { a.tx = mouse.x; a.ty = mouse.y; }
 
   // position: snappy while carried, a gentle glide when placing itself
