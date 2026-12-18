@@ -388,15 +388,9 @@ function discard(art) {
 }
 
 /* Get rid of the image you're still carrying, without putting it down:
-   a two-finger swipe down flicks it off the screen; right-click or Esc do the same. */
-const tossing = new Set();
+   a two-finger swipe down, right-click or Esc fades it out where it is. */
 function toss(art) {
   if (A !== art || art.state !== 'carry') return;
-  art.state = 'toss';
-  art.vy = Math.max(art.vy, 250);
-  art.vr = (art.vx >= 0 ? 1 : -1) * (90 + Math.random() * 90);
-  tossing.add(art);
-  setTimeout(() => tossing.delete(art), 700);
   discard(art);
 }
 const carrying = () => A && A.state === 'carry';
@@ -499,28 +493,22 @@ function frame(now) {
   const a = A;
   if (a) step(a, now, dt);
   for (const p of pinned) if (p !== a) step(p, now, dt);
-  for (const t of tossing) step(t, now, dt);
   drawThread(a, dt);
   requestAnimationFrame(frame);
 }
 
 function step(a, now, dt) {
-  if (a.state === 'toss') {                                    // falling off the screen
-    a.vy += 2600 * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.vr * dt;
-    if (a.el) a.el.style.transform = `translate(${a.x - a.piv.x}px,${a.y - a.piv.y}px) rotate(${a.rot}deg) scale(${a.s})`;
-    return;
-  }
   if (a.state === 'carry') { a.tx = mouse.x; a.ty = mouse.y; }
 
   // position: snappy while carried, a gentle glide when placing itself
-  const [k, c] = a.state === 'auto' ? [110, 19] : a.state === 'placed' ? [300, 34] : [420, 33];
+  // critically damped (c = 2√k): follows smoothly and stops without overshooting
+  const [k, c] = a.state === 'auto' ? [110, 21] : a.state === 'placed' ? [300, 35] : [420, 41];
   [a.x, a.vx] = spring(a.x, a.vx, a.tx, k, c, dt);
   [a.y, a.vy] = spring(a.y, a.vy, a.ty, k, c, dt);
 
-  // swing: tilt with horizontal velocity while held, settle flat once placed
+  // no swinging: images stay flat while they move
   const held = a.state === 'carry' || a.state === 'drag' || a.state === 'auto';
-  const tilt = held ? clamp(a.vx * 0.016, -13, 13) : 0;
-  [a.rot, a.vr] = spring(a.rot, a.vr, tilt, 170, 13, dt);
+  a.rot = 0; a.vr = 0;
   [a.lift, a.vl] = spring(a.lift, a.vl, held ? 1 : 0, 160, 24, dt);
 
   if (a.state === 'auto' && a.ready && Math.hypot(a.tx - a.x, a.ty - a.y) < 1.5 && Math.hypot(a.vx, a.vy) < 20) settle(a);
