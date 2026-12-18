@@ -422,6 +422,17 @@ function resize(art, corner, e) {
   k.addEventListener('pointermove', move); k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
 }
 
+/* ══ the key (how to play) ══════════════════════════════════════════════
+   Open on every launch; the red ⓧ tucks it into the key icon, which reopens it. */
+const help = $('#help'), helpKey = $('#help-key');
+function showHelp(open) {
+  help.classList.toggle('closed', !open);
+  helpKey.classList.toggle('shown', !open);
+}
+$('#help-close').addEventListener('click', () => showHelp(false));
+helpKey.addEventListener('click', () => showHelp(true));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') showHelp(false); });
+
 /* ══ frame loop ═════════════════════════════════════════════════════════ */
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 let last = performance.now();

@@ -102,6 +102,40 @@
     #sv { height: 150px; }
     #hex { font-size: 16px; }   /* anything smaller and iOS zooms the page when it's tapped */
   }
+  /* ── the key: how to play. Opens on launch; the red ⓧ tucks it into the key icon ── */
+  #help {
+    position: fixed; left: 18px; bottom: 18px; z-index: 100003; width: 268px; padding: 16px 18px 14px;
+    background: rgba(255,255,255,.97); border-radius: 12px; color: #777;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 10px 34px rgba(0,0,0,.14);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    transform-origin: 0 100%; transition: transform .38s cubic-bezier(.3,.7,.3,1), opacity .3s ease;
+  }
+  #help.closed { transform: scale(.12); opacity: 0; pointer-events: none; }
+  #help h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #333; letter-spacing: .01em; }
+  #help dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; }
+  #help dt { color: #333; font-weight: 500; white-space: nowrap; }
+  #help dd { margin: 0; color: #8a8a8a; }
+  #help .foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid #eee; font-size: 10.5px; color: #b5b5b5; }
+  #help .corners { display: inline-block; position: relative; width: 11px; height: 9px; margin: 0 1px -1px; }
+  #help .corners::before, #help .corners::after { content: ''; position: absolute; width: 4px; height: 4px; background: #111; }
+  #help .corners::before { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  #help .corners::after { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  #help-close {
+    position: absolute; left: -7px; top: -7px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+    background: #e53935; cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.22); transition: transform .12s ease, background .12s ease;
+  }
+  #help-close:hover { transform: scale(1.1); background: #d32f2f; }
+  #help-close svg { width: 8px; height: 8px; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+  #help-key {
+    position: fixed; left: 14px; bottom: 14px; z-index: 100003; width: 15mm; height: 15mm; padding: 0; border: 0;
+    background: none; cursor: pointer; opacity: 0; transform: scale(.6) rotate(-20deg); pointer-events: none;
+    transition: transform .35s cubic-bezier(.3,1.5,.5,1) .12s, opacity .25s ease .12s;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.18));
+  }
+  #help-key.shown { opacity: 1; transform: none; pointer-events: auto; }
+  #help-key:hover { transform: rotate(-8deg) scale(1.06); transition-delay: 0s; }
+  #help-key svg { width: 100%; height: 100%; }
   #thread { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 100001; pointer-events: none; overflow: visible; }
 </style>
 </head>
@@ -112,6 +146,29 @@
     <label id="row"><div id="swatch"></div><span>#</span><input id="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex color"></label>
   </div>
   <svg id="thread"><path></path></svg>
+
+  <div id="help" role="dialog" aria-label="How to play">
+    <button id="help-close" title="Close the key" aria-label="Close the key"><svg viewBox="0 0 8 8"><path d="M1 1l6 6M7 1L1 7"/></svg></button>
+    <h2>How to play</h2>
+    <dl>
+      <dt>Pick a color</dt><dd>Drag in the palette, or type a hex code and press Enter</dd>
+      <dt>Put it down</dt><dd>The image follows your mouse. Click anywhere to place it</dd>
+      <dt>Move</dt><dd>Drag an image</dd>
+      <dt>Pin</dt><dd>Click an image. Its <span class="corners"></span> corners mean it stays when you pick a new color</dd>
+      <dt>Resize</dt><dd>Drag a corner of a pinned image</dd>
+      <dt>Remove</dt><dd>Double-click an image</dd>
+      <dt>Read more</dt><dd>Click an image's title to open its Wikipedia article</dd>
+    </dl>
+    <div class="foot">⌘R clears everything and starts over</div>
+  </div>
+  <button id="help-key" title="How to play" aria-label="Show how to play">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <g transform="rotate(-45 32 32)" fill="#f8eaa6" stroke="#cdb65a" stroke-width="2" stroke-linejoin="round">
+        <path d="M32 4a11 11 0 1 1 0 22a11 11 0 1 1 0-22zM32 10.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z" fill-rule="evenodd"/>
+        <path d="M28.5 25.5h7v32h-7z M35.5 45h6v4.5h-6z M35.5 52h4.5v4h-4.5z"/>
+      </g>
+    </svg>
+  </button>
   <div id="droplet"></div>
   <script src="app.js"></script>
 </body>
