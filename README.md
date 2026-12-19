@@ -7,10 +7,10 @@ A fork of [polymathematics/reverse-eyedropper](https://github.com/polymathematic
 | To do this | Do this |
 |---|---|
 | Pick a color | Drag in the palette or along the rainbow slider, or type a hex code and press Enter |
-| Put the image down | It follows your mouse. Click anywhere to place it, or click the palette to set it down beside it |
+| Put the image down | It follows your mouse. Click anywhere to pin it there, or click the palette to pin it beside the palette |
 | Throw it away before putting it down | Swipe down with two fingers, right-click, or press Esc. It fades away where it is |
 | Move an image | Drag it |
-| Pin an image | Click it. Triangles in the color you picked appear on its corners, and it stays when you pick a new color |
+| Pinned images | Triangles in the color you picked mark the corners, and the image stays when you pick a new color. An image placed from a typed hex code isn't pinned until you click it |
 | Resize a pinned image | Drag one of its corners |
 | Remove an image | Right-click it (two-finger click on a trackpad) |
 | More options | Double-click an image to read its Wikipedia article, view it on Wikimedia Commons, or copy its link |

@@ -317,6 +317,7 @@ function build(art, { img, meta, hit }) {
   }
   if (art.restBeside) { const p = restingPlace(art); art.tx = p.x; art.ty = p.y; }
   if (art.state === 'placed') settle(art);
+  if (art.pinOnReady) pin(art, false);
 }
 
 /* Where an image goes when there is no cursor to carry it (touch, keyboard). */
@@ -356,7 +357,8 @@ addEventListener('pointerdown', (e) => {
     else { A.tx = A.x; A.ty = A.y; }
   } else { A.tx = e.clientX; A.ty = e.clientY; }
   settle(A);
-  if (!A.ready) A.droppedEarly = true;
+  // the click that puts it down also pins it
+  if (A.ready) pin(A, false); else { A.droppedEarly = true; A.pinOnReady = true; }
 }, true);
 
 function grab(art, e) {
@@ -397,12 +399,12 @@ function grab(art, e) {
 }
 
 /* ══ collage: pinning ═══════════════════════════════════════════════════ */
-function pin(art) {
+function pin(art, press = true) {
   art.pinned = true;
   pinned.add(art);
   art.el.classList.add('pinned');
   art.img.title = 'Drag to move · drag a corner to resize · right-click to remove · double-click for more';
-  art.vs -= 0.6;                         // a little press as the tack goes in
+  if (press) art.vs -= 0.6;              // a little press as the tack goes in
 }
 
 /* Right-click (two-finger click) removes an image, pinned or not. */
