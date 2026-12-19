@@ -9,7 +9,11 @@ APP="$BUILD/Reverse Eyedropper.app"
 rm -rf "$BUILD"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
 echo "Compiling…"
-swiftc -O -o "$APP/Contents/MacOS/ReverseEyedropper" "$HERE/main.swift" -framework Cocoa -framework WebKit
+# universal: runs on Apple-chip and Intel Macs
+# (Intel needs macOS 13+: the command line tools no longer ship Intel support libraries for 12)
+swiftc -O -target arm64-apple-macos12  -o "$BUILD/ReverseEyedropper-arm64"  "$HERE/main.swift" -framework Cocoa -framework WebKit
+swiftc -O -target x86_64-apple-macos13 -o "$BUILD/ReverseEyedropper-x86_64" "$HERE/main.swift" -framework Cocoa -framework WebKit
+lipo -create -output "$APP/Contents/MacOS/ReverseEyedropper" "$BUILD/ReverseEyedropper-arm64" "$BUILD/ReverseEyedropper-x86_64"
 
 echo "Making icon…"
 swiftc -o "$BUILD/make_icon" "$HERE/make_icon.swift" -framework Cocoa
@@ -38,6 +42,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSMinimumSystemVersionByArchitecture</key><dict><key>arm64</key><string>12.0</string><key>x86_64</key><string>13.0</string></dict>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>
@@ -49,4 +54,7 @@ mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/Reverse Eyedropper.app"
 cp -R "$APP" "$HOME/Applications/"
 ln -sfn "$HOME/Applications/Reverse Eyedropper.app" "$HOME/Desktop/Reverse Eyedropper"
+# a zip to give to someone else (AirDrop, Google Drive, etc.)
+( cd "$BUILD" && ditto -c -k --sequesterRsrc --keepParent "Reverse Eyedropper.app" "Reverse Eyedropper.zip" )
 echo "Done: ~/Applications/Reverse Eyedropper.app (shortcut on your Desktop)"
+echo "To share: $BUILD/Reverse Eyedropper.zip"
