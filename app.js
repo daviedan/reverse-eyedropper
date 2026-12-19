@@ -231,12 +231,35 @@ function select(color, origin, mode) {
   });
 }
 
+/* Every image that disappears (removed, thrown away, or replaced by a new pick)
+   goes on the undo stack; ⌘Z brings the most recent back. */
+const undoStack = [];
 function retire(art) {
   if (!art.el) return;
   art.el.classList.add('gone');
   const el = art.el;
-  setTimeout(() => el.remove(), 600);
+  clearTimeout(art.rmTimer);
+  art.rmTimer = setTimeout(() => el.remove(), 600);
+  if (art.ready) { undoStack.push(art); if (undoStack.length > 50) undoStack.shift(); }
 }
+
+function undo() {
+  const art = undoStack.pop();
+  if (!art) return;
+  clearTimeout(art.rmTimer);
+  if (!art.el.isConnected) document.body.appendChild(art.el);
+  art.el.classList.remove('gone', 'dragging', 'resizing');
+  art.el.classList.add('placed');
+  art.el.style.zIndex = ++zTop;
+  // back exactly where it was, at rest, and pinned so the next pick can't replace it
+  art.state = 'placed';
+  art.tx = art.x; art.ty = art.y; art.vx = art.vy = 0;
+  if (!art.pinned) pin(art); else pinned.add(art);
+}
+addEventListener('keydown', (e) => {
+  if (e.target === hexIn) return;                              // keep normal text undo in the hex field
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
 
 function build(art, { img, meta, hit }) {
   const pw = picker.offsetWidth, ar = img.naturalHeight / img.naturalWidth;

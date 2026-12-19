@@ -14,6 +14,7 @@ A fork of [polymathematics/reverse-eyedropper](https://github.com/polymathematic
 | Resize a pinned image | Drag one of its corners |
 | Remove an image | Right-click it (two-finger click on a trackpad) |
 | More options | Double-click an image to read its Wikipedia article, view it on Wikimedia Commons, or copy its link |
+| Bring back an image you lost | ⌘Z. It comes back where it was, pinned. Press again to go further back |
 | Start over | ⌘R |
 
 ## The Mac app
